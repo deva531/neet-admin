@@ -182,7 +182,7 @@ document.addEventListener('click',async e=>{
   const a=b.dataset.a,id=b.dataset.id,c=b.dataset.c,find=(col,i)=>C[col].find(x=>x.id===i);
   if(a==='close'){if(b.classList.contains('sheetbg')&&e.target!==b)return;return closeM()}
   if(a==='tab'){tab=b.dataset.t;return render()}
-  if(a==='login')return firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(()=>loginView('Sign-in failed. Try again.'));
+  if(a==='login')return firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>loginView('Sign-in failed: '+((e&&e.code)||e)));
   if(a==='out')return firebase.auth().signOut();
   if(a==='addq')return openM(qForm());
   if(a==='editq')return openM(qForm(find('questions',id)));
