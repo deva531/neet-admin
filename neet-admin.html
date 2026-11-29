@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEET Admin</title>
+<style>
+:root{color-scheme:dark;--bg:#0a0a0a;--card:#131313;--line:#2a2a2a;--tx:#f2f2f2;--mut:#9a9a9a;--or:#ff6a22;--gr:#19e0a0;--cy:#1bc5f0;--bad:#ff5468}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;padding-top:env(safe-area-inset-top,0px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:#1c1c1c;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+button.pri{background:var(--or);border-color:var(--or);color:#fff;font-weight:700}
+button.red{color:var(--bad);border-color:rgba(255,84,104,.5)}
+button.full{width:100%;margin-bottom:14px;padding:13px}
+button.hide{visibility:hidden}
+input,select,textarea{width:100%;background:#0f0f0f;border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+textarea{resize:vertical}
+label{display:block;margin:14px 0 6px;font-size:14px;color:var(--mut)}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}
+header b{font-size:20px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px}
+nav button{white-space:nowrap;border-radius:99px}
+nav button.on{border-color:var(--or);color:var(--or);background:rgba(255,106,34,.1)}
+main{max-width:720px;margin:0 auto;padding:6px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card b{display:block;margin:6px 0}
+.mut{color:var(--mut);font-size:14px;margin:4px 0}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tag,.tg{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;border:1px solid var(--line);font-style:normal}
+.tag.B{color:var(--gr);border-color:var(--gr)}.tag.P{color:var(--cy);border-color:var(--cy)}.tag.C{color:var(--or);border-color:var(--or)}
+.tg.open{color:var(--or);border-color:var(--or)}.tg.fixed{color:var(--gr);border-color:var(--gr)}
+.bar{display:grid;grid-template-columns:1fr 130px;gap:8px;margin-bottom:12px}
+.empty,.box{text-align:center;padding:28px 16px;border:1px dashed #444;border-radius:16px;color:var(--mut);margin:16px}
+.demo{background:rgba(255,106,34,.14);color:var(--or);text-align:center;font-size:13px;padding:8px}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:5;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:720px;max-height:92vh;overflow-y:auto;background:#161616;border-radius:22px 22px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom,0px));border:1px solid var(--line)}
+.sheet h3{margin:0 0 4px;font-size:20px}
+.op{display:grid;grid-template-columns:1fr 28px;gap:10px;align-items:center}
+.op input[type=radio]{width:22px;height:22px;accent-color:var(--or)}
+.plist{max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.pk{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px;border-bottom:1px solid var(--line);color:var(--tx);font-size:14px}
+.pk input{width:20px;height:20px;flex:none;accent-color:var(--or)}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#222;border:1px solid var(--line);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.show{opacity:1}
+.login{max-width:360px;margin:20vh auto;text-align:center;padding:0 20px}
+.login h1{margin:0 0 6px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// ===== SETUP: paste your Firebase web app config and your admin Gmail below =====
+const FIREBASE_CONFIG={apiKey:"AIzaSyCBM0-NRKiwcQJsDoj0gqLk_lEyE00rOYw",authDomain:"neet-practice-9c9dd.firebaseapp.com",projectId:"neet-practice-9c9dd",storageBucket:"neet-practice-9c9dd.firebasestorage.app",messagingSenderId:"717595225863",appId:"1:717595225863:web:c2177165c12222190fdfa2"};
+const ADMIN_EMAIL="goloog51@gmail.com";
+// ================================================================================
+const DEMO=FIREBASE_CONFIG.apiKey==="YOUR_API_KEY";
+const SN={B:'Biology',P:'Physics',C:'Chemistry'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let DB,me=null,tab='reports',SEL=new Set(),PS='',Q={s:'',sub:''};
+let C={questions:[],reports:[],tests:[],pyqs:[],tricks:[]};
+
+function memDB(){
+  const m={questions:[{id:'q1',subject:'B',chapter:'Cell Cycle and Cell Division',text:'Which phase has DNA replication?',options:['G1','S','G2','M'],answer:1,explanation:'DNA is copied in S phase.',createdAt:1}],
+    reports:[{id:'r1',questionId:'q1',questionText:'Which phase has DNA replication?',reason:'Typo',note:'Demo report',status:'open',createdAt:Date.now()}],tests:[],pyqs:[],tricks:[]};
+  return{list:async c=>m[c].map(x=>({...x})),
+    save:async(c,id,d)=>{if(id){const i=m[c].findIndex(x=>x.id===id);m[c][i]={...m[c][i],...d};return id}id=c[0]+Date.now()+Math.random().toString(36).slice(2,5);m[c].push({id,...d,createdAt:Date.now()});return id},
+    del:async(c,id)=>{m[c]=m[c].filter(x=>x.id!==id)}};
+}
+function load(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function boot(){
+  if(DEMO){DB=memDB();me='demo';await refresh();return render()}
+  try{
+    const b='https://www.gstatic.com/firebasejs/10.12.2/';
+    await load(b+'firebase-app-compat.js');await load(b+'firebase-auth-compat.js');await load(b+'firebase-firestore-compat.js');
+    firebase.initializeApp(FIREBASE_CONFIG);const fs=firebase.firestore();
+    DB={list:async c=>(await fs.collection(c).get()).docs.map(d=>({id:d.id,...d.data()})),
+      save:async(c,id,d)=>{if(id){await fs.collection(c).doc(id).set({...d,updatedAt:Date.now()},{merge:true});return id}return (await fs.collection(c).add({...d,createdAt:Date.now()})).id},
+      del:async(c,id)=>{await fs.collection(c).doc(id).delete()}};
+    firebase.auth().onAuthStateChanged(async u=>{
+      if(u&&u.email===ADMIN_EMAIL){me=u.email;await refresh();render()}
+      else{me=null;if(u){await firebase.auth().signOut();loginView('This Google account is not allowed.')}else loginView()}
+    });
+  }catch(e){$('#root').innerHTML='<div class="box">Could not load Firebase. Check your internet and your config.</div>'}
+}
+function loginView(msg){$('#root').innerHTML='<div class="login"><h1>NEET Admin</h1><p class="mut">Sign in with the admin Google account.</p>'+(msg?'<p style="color:var(--bad)">'+msg+'</p>':'')+'<button class="pri full" data-a="login">Sign in with Google</button></div>'}
+async function refresh(){for(const c in C)C[c]=await DB.list(c)}
+function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.className='show';setTimeout(()=>t.className='',2200)}
+function openM(h){$('#modal').innerHTML='<div class="sheetbg" data-a="close"><div class="sheet">'+h+'</div></div>'}
+function closeM(){$('#modal').innerHTML=''}
+
+function render(){
+  if(!me)return;
+  const open=C.reports.filter(r=>r.status!=='fixed').length;
+  const T=[['reports','Reports'+(open?' ('+open+')':'')],['questions','Questions'],['bulk','Bulk add'],['tests','Tests'],['pyqs','PYQs'],['tricks','Tricks']];
+  const v={reports:vReports,questions:vQuestions,bulk:vBulk,tests:()=>vSets('tests'),pyqs:()=>vSets('pyqs'),tricks:vTricks}[tab]();
+  $('#root').innerHTML=(DEMO?'<div class="demo">Demo mode: nothing is saved. Add your Firebase config to go live.</div>':'')+
+    '<header><b>NEET Admin</b><button data-a="out" class="'+(DEMO?'hide':'')+'">Sign out</button></header>'+
+    '<nav>'+T.map(x=>'<button class="'+(tab===x[0]?'on':'')+'" data-a="tab" data-t="'+x[0]+'">'+x[1]+'</button>').join('')+'</nav>'+
+    '<main>'+v+'</main><div id="modal"></div><div id="toast"></div>';
+  if(tab==='questions')listQ();
+}
+
+/* Reports */
+function vReports(){
+  const l=[...C.reports].sort((a,b)=>(a.status==='fixed')-(b.status==='fixed')||(b.createdAt||0)-(a.createdAt||0));
+  return l.length?l.map(r=>'<div class="card"><span class="tg '+(r.status==='fixed'?'fixed':'open')+'">'+(r.status==='fixed'?'Fixed':'Open')+'</span><b>'+esc(r.questionText||'(question text missing)')+'</b><p class="mut">'+esc(r.reason||'')+(r.note?' · '+esc(r.note):'')+'</p><div class="btns">'+
+    (C.questions.some(q=>q.id===r.questionId)?'<button data-a="editq" data-id="'+esc(r.questionId)+'">Edit question</button>':'')+
+    '<button data-a="toggle" data-id="'+r.id+'">'+(r.status==='fixed'?'Reopen':'Mark fixed')+'</button><button class="red" data-a="del" data-c="reports" data-id="'+r.id+'">Delete</button></div></div>').join(''):'<div class="empty">No reports yet.</div>';
+}
+
+/* Questions */
+function vQuestions(){
+  return '<div class="bar"><input id="qs" placeholder="Search questions" value="'+esc(Q.s)+'"><select id="qsub"><option value="">All</option>'+['B','P','C'].map(k=>'<option value="'+k+'"'+(Q.sub===k?' selected':'')+'>'+SN[k]+'</option>').join('')+'</select></div><button class="pri full" data-a="addq">+ Add question</button><div id="ql"></div>';
+}
+function listQ(){
+  const s=Q.s.toLowerCase(),l=C.questions.filter(q=>(!Q.sub||q.subject===Q.sub)&&(!s||((q.text||'')+(q.chapter||'')).toLowerCase().includes(s)));
+  $('#ql').innerHTML='<p class="mut">'+l.length+' questions</p>'+(l.slice(0,100).map(q=>'<div class="card"><span class="tag '+q.subject+'">'+SN[q.subject]+'</span> <span class="mut">'+esc(q.chapter)+'</span><b>'+esc(q.text)+'</b><p class="mut">Answer: '+'ABCD'[q.answer]+'. '+esc((q.options||[])[q.answer])+'</p><div class="btns"><button data-a="editq" data-id="'+q.id+'">Edit</button><button class="red" data-a="del" data-c="questions" data-id="'+q.id+'">Delete</button></div></div>').join('')||'<div class="empty">No questions found.</div>');
+}
+function qForm(q){
+  q=q||{subject:'B',options:['','','',''],answer:0};
+  const chs=[...new Set(C.questions.map(x=>x.chapter).filter(Boolean))];
+  return '<h3>'+(q.id?'Edit':'Add')+' question</h3><label>Subject</label><select id="f_sub">'+['B','P','C'].map(k=>'<option value="'+k+'"'+(q.subject===k?' selected':'')+'>'+SN[k]+'</option>').join('')+'</select>'+
+  '<label>Chapter</label><input id="f_ch" list="chs" value="'+esc(q.chapter)+'"><datalist id="chs">'+chs.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist>'+
+  '<label>Question</label><textarea id="f_t" rows="3">'+esc(q.text)+'</textarea>'+
+  [0,1,2,3].map(i=>'<label>Option '+'ABCD'[i]+'</label><div class="op"><input id="f_o'+i+'" value="'+esc(q.options[i])+'"><input type="radio" name="ans" value="'+i+'"'+(q.answer===i?' checked':'')+'></div>').join('')+
+  '<p class="mut">Select the circle next to the correct option.</p><label>Explanation</label><textarea id="f_e" rows="3">'+esc(q.explanation)+'</textarea>'+
+  '<div class="btns"><button class="pri" data-a="saveq" data-id="'+(q.id||'')+'">Save</button><button data-a="close">Cancel</button></div>';
+}
+async function saveQ(id){
+  const r=document.querySelector('input[name=ans]:checked');
+  const d={subject:$('#f_sub').value,chapter:$('#f_ch').value.trim(),text:$('#f_t').value.trim(),options:[0,1,2,3].map(i=>$('#f_o'+i).value.trim()),answer:r?+r.value:0,explanation:$('#f_e').value.trim()};
+  if(!d.chapter||!d.text||d.options.some(x=>!x))return toast('Fill chapter, question and all 4 options');
+  await DB.save('questions',id||null,d);await refresh();render();toast('Saved');
+}
+
+/* Bulk add */
+function vBulk(){
+  return '<div class="card"><b>Add many questions at once</b><p class="mut">One question per line, separated by | in this order:</p><p class="mut">Subject (B/P/C) | Chapter | Question | A | B | C | D | Correct (A-D) | Explanation</p><p class="mut">Example:<br>B | Living World | Who introduced binomial nomenclature? | Aristotle | Linnaeus | Darwin | Mendel | B | Linnaeus popularised it.</p></div><textarea id="bulk" rows="10" placeholder="Paste lines here"></textarea><div class="btns"><button class="pri" data-a="import">Import</button></div>';
+}
+function parseBulk(t){
+  const ok=[],bad=[];
+  t.split('\n').forEach((ln,i)=>{
+    if(!ln.trim())return;
+    const p=ln.split('|').map(x=>x.trim()),sub=(p[0]||'')[0]?(p[0][0].toUpperCase()):'',ans='ABCD'.indexOf((p[7]||'').toUpperCase());
+    if(p.length<8||!'BPC'.includes(sub||'x')||!p[1]||!p[2]||p.slice(3,7).some(x=>!x)||ans<0){bad.push(i+1);return}
+    ok.push({subject:sub,chapter:p[1],text:p[2],options:p.slice(3,7),answer:ans,explanation:p[8]||''});
+  });
+  return{ok,bad};
+}
+
+/* Tests and PYQ sets */
+function vSets(col){
+  const l=[...C[col]].sort((a,b)=>(a.name||'').localeCompare(b.name||'',undefined,{numeric:true})),nm=col==='tests'?'test':'PYQ set';
+  return '<button class="pri full" data-a="newset" data-c="'+col+'">+ New '+nm+'</button>'+(l.map(s=>'<div class="card"><b>'+esc(s.name)+'</b><p class="mut">'+(s.questionIds||[]).length+' questions'+(col==='tests'?' · '+s.minutes+' min':'')+'</p><div class="btns"><button data-a="editset" data-c="'+col+'" data-id="'+s.id+'">Edit</button><button class="red" data-a="del" data-c="'+col+'" data-id="'+s.id+'">Delete</button></div></div>').join('')||'<div class="empty">Nothing here yet.</div>');
+}
+function pickList(){
+  const s=PS.toLowerCase();
+  return C.questions.filter(q=>!s||((q.text||'')+(q.chapter||'')).toLowerCase().includes(s)).slice(0,200).map(q=>'<label class="pk"><input type="checkbox" data-id="'+q.id+'"'+(SEL.has(q.id)?' checked':'')+'><span><i class="tag '+q.subject+'">'+SN[q.subject]+'</i> '+esc(q.text)+'</span></label>').join('')||'<div class="empty">No questions yet. Add some first.</div>';
+}
+function setForm(col,s){
+  s=s||{name:'',minutes:30,questionIds:[]};SEL=new Set(s.questionIds||[]);PS='';
+  return '<h3>'+(s.id?'Edit':'New')+' '+(col==='tests'?'test':'PYQ set')+'</h3><label>Name</label><input id="s_n" value="'+esc(s.name)+'" placeholder="'+(col==='tests'?'Test 1':'NEET 2024')+'">'+
+  (col==='tests'?'<label>Time (minutes)</label><input id="s_m" type="number" min="1" value="'+(s.minutes||30)+'">':'')+
+  '<label>Questions (<span id="sc">'+SEL.size+'</span> selected)</label><input id="ps" placeholder="Search to find questions"><div id="pl" class="plist">'+pickList()+'</div>'+
+  '<div class="btns"><button class="pri" data-a="saveset" data-c="'+col+'" data-id="'+(s.id||'')+'">Save</button><button data-a="close">Cancel</button></div>';
+}
+
+/* Tricks */
+function vTricks(){
+  return '<button class="pri full" data-a="newtrick">+ New trick</button>'+(C.tricks.map(t=>'<div class="card"><span class="tag '+t.subject+'">'+SN[t.subject]+'</span><b>'+esc(t.title)+'</b><p class="mut">'+esc(t.text)+'</p><div class="btns"><button data-a="edittrick" data-id="'+t.id+'">Edit</button><button class="red" data-a="del" data-c="tricks" data-id="'+t.id+'">Delete</button></div></div>').join('')||'<div class="empty">No tricks yet.</div>');
+}
+function trickForm(t){
+  t=t||{subject:'B',title:'',text:''};
+  return '<h3>'+(t.id?'Edit':'New')+' trick</h3><label>Subject</label><select id="t_s">'+['B','P','C'].map(k=>'<option value="'+k+'"'+(t.subject===k?' selected':'')+'>'+SN[k]+'</option>').join('')+'</select><label>Title</label><input id="t_t" value="'+esc(t.title)+'"><label>Trick</label><textarea id="t_x" rows="4">'+esc(t.text)+'</textarea><div class="btns"><button class="pri" data-a="savetrick" data-id="'+(t.id||'')+'">Save</button><button data-a="close">Cancel</button></div>';
+}
+
+/* Events */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,id=b.dataset.id,c=b.dataset.c,find=(col,i)=>C[col].find(x=>x.id===i);
+  if(a==='close'){if(b.classList.contains('sheetbg')&&e.target!==b)return;return closeM()}
+  if(a==='tab'){tab=b.dataset.t;return render()}
+  if(a==='login')return firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(()=>loginView('Sign-in failed. Try again.'));
+  if(a==='out')return firebase.auth().signOut();
+  if(a==='addq')return openM(qForm());
+  if(a==='editq')return openM(qForm(find('questions',id)));
+  if(a==='saveq')return saveQ(id);
+  if(a==='toggle'){const r=find('reports',id);await DB.save('reports',id,{status:r.status==='fixed'?'open':'fixed'});await refresh();return render()}
+  if(a==='del'){
+    if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tap again to delete';return}
+    await DB.del(c,id);await refresh();render();return toast('Deleted');
+  }
+  if(a==='import'){
+    const r=parseBulk($('#bulk').value);
+    if(!r.ok.length)return toast(r.bad.length?'Check line '+r.bad.join(', '):'Paste some lines first');
+    for(const d of r.ok)await DB.save('questions',null,d);
+    await refresh();render();return toast('Imported '+r.ok.length+(r.bad.length?'. Skipped lines: '+r.bad.join(', '):''));
+  }
+  if(a==='newset')return openM(setForm(c));
+  if(a==='editset')return openM(setForm(c,find(c,id)));
+  if(a==='saveset'){
+    const name=$('#s_n').value.trim();if(!name)return toast('Enter a name');
+    const d={name,questionIds:[...SEL]};if(c==='tests')d.minutes=Math.max(1,+$('#s_m').value||30);
+    await DB.save(c,id||null,d);await refresh();render();return toast('Saved');
+  }
+  if(a==='newtrick')return openM(trickForm());
+  if(a==='edittrick')return openM(trickForm(find('tricks',id)));
+  if(a==='savetrick'){
+    const d={subject:$('#t_s').value,title:$('#t_t').value.trim(),text:$('#t_x').value.trim()};
+    if(!d.title||!d.text)return toast('Fill title and trick');
+    await DB.save('tricks',id||null,d);await refresh();render();return toast('Saved');
+  }
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='qs'){Q.s=e.target.value;listQ()}
+  else if(e.target.id==='ps'){PS=e.target.value;$('#pl').innerHTML=pickList()}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='qsub'){Q.sub=e.target.value;listQ()}
+  const k=e.target.closest('.pk input');
+  if(k){k.checked?SEL.add(k.dataset.id):SEL.delete(k.dataset.id);$('#sc').textContent=SEL.size}
+});
+boot();
+</script>
+</body>
+</html>
